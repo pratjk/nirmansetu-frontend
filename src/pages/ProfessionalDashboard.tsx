@@ -5,29 +5,51 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { MOCK_LEADS, MOCK_WALLET, Project } from '@/data/mockData';
+import { Project, MOCK_PROFESSIONALS } from '@/data/mockData';
+import { useProjectsDB, useWalletDB } from '@/lib/store';
 
 export function ProfessionalDashboard() {
   const [activeTab, setActiveTab] = useState<'leads' | 'wallet'>('leads');
   const [selectedLead, setSelectedLead] = useState<Project | null>(null);
-  const [wallet, setWallet] = useState(MOCK_WALLET);
+  const { projects, addBid } = useProjectsDB();
+  const { wallet, updateWallet } = useWalletDB();
+
+  // Form State
+  const [bidForm, setBidForm] = useState({
+    amount: '',
+    videoUrl: '',
+    message: ''
+  });
+
+  const currentLead = projects.find(p => p.id === selectedLead?.id) || null;
 
   const handleBidSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!currentLead) return;
+    
     if (wallet.credits < 1) {
       alert("Not enough Bid Credits. Please purchase more from the Wallet tab.");
       return;
     }
     
-    // Mock API Call
+    // Add bid to the DB
+    addBid(currentLead.id, {
+      amount: Number(bidForm.amount),
+      message: bidForm.message,
+      videoQuotationUrl: bidForm.videoUrl,
+      professionalId: 'p1', // Mocking logged-in pro
+      professional: MOCK_PROFESSIONALS[0],
+    });
+
+    updateWallet({ credits: wallet.credits - 1 });
     alert("Video Quotation and Bid submitted successfully! 1 Credit deducted.");
-    setWallet(prev => ({ ...prev, credits: prev.credits - 1 }));
+    setBidForm({ amount: '', videoUrl: '', message: '' });
     setSelectedLead(null);
   };
 
   const handleUpgrade = () => {
     alert("Redirecting to payment gateway for Verified Badge subscription... (Mock)");
-    setWallet(prev => ({ ...prev, isVerified: true }));
+    updateWallet({ isVerified: true });
   };
 
   return (
@@ -64,7 +86,7 @@ export function ProfessionalDashboard() {
           </div>
 
           <div className="grid gap-6">
-            {MOCK_LEADS.map(lead => (
+            {projects.map(lead => (
               <Card key={lead.id} className="hover:shadow-md transition-shadow">
                 <CardContent className="p-6">
                   <div className="flex flex-col md:flex-row justify-between md:items-center gap-4">
@@ -94,7 +116,7 @@ export function ProfessionalDashboard() {
         </div>
       )}
 
-      {selectedLead && (
+      {currentLead && (
         <div className="max-w-3xl mx-auto space-y-6">
           <Button variant="ghost" onClick={() => setSelectedLead(null)} className="mb-4 -ml-4">
             ← Back to Lead Board
@@ -104,23 +126,23 @@ export function ProfessionalDashboard() {
             <CardHeader className="bg-slate-50 border-b border-slate-100 rounded-t-xl">
               <div className="flex justify-between items-start">
                 <div>
-                  <Badge variant="secondary" className="mb-2">{selectedLead.type}</Badge>
-                  <CardTitle className="text-2xl">{selectedLead.title}</CardTitle>
+                  <Badge variant="secondary" className="mb-2">{currentLead.type}</Badge>
+                  <CardTitle className="text-2xl">{currentLead.title}</CardTitle>
                 </div>
                 <div className="text-right">
                   <div className="text-sm text-slate-500">Client Budget</div>
-                  <div className="font-bold text-lg text-brand-900">{selectedLead.budgetRange}</div>
+                  <div className="font-bold text-lg text-brand-900">{currentLead.budgetRange}</div>
                 </div>
               </div>
             </CardHeader>
             <CardContent className="p-6 space-y-6">
               <div>
                 <h4 className="text-sm font-semibold text-slate-900 mb-2">Project Description</h4>
-                <p className="text-slate-600 text-sm leading-relaxed">{selectedLead.description}</p>
+                <p className="text-slate-600 text-sm leading-relaxed">{currentLead.description}</p>
               </div>
               <div className="flex items-center space-x-4 text-sm text-slate-600">
-                <div className="flex items-center"><MapPin className="w-4 h-4 mr-1" /> {selectedLead.location}</div>
-                <div className="flex items-center"><Clock className="w-4 h-4 mr-1" /> Posted {new Date(selectedLead.postedAt).toLocaleDateString()}</div>
+                <div className="flex items-center"><MapPin className="w-4 h-4 mr-1" /> {currentLead.location}</div>
+                <div className="flex items-center"><Clock className="w-4 h-4 mr-1" /> Posted {new Date(currentLead.postedAt).toLocaleDateString()}</div>
               </div>
             </CardContent>
           </Card>
@@ -140,16 +162,16 @@ export function ProfessionalDashboard() {
               <form onSubmit={handleBidSubmit} className="space-y-6">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-slate-900">Total Quotation Amount (₹)</label>
-                  <Input type="number" placeholder="e.g. 1500000" required min="10000" />
+                  <Input type="number" placeholder="e.g. 1500000" required min="10000" value={bidForm.amount} onChange={(e) => setBidForm({...bidForm, amount: e.target.value})} />
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-slate-900">Video Link (YouTube/Vimeo/Drive)</label>
-                  <Input type="url" placeholder="https://..." required />
+                  <Input type="url" placeholder="https://..." required value={bidForm.videoUrl} onChange={(e) => setBidForm({...bidForm, videoUrl: e.target.value})} />
                   <p className="text-xs text-slate-500">Record a 2-3 minute video explaining your quote. Clients are 4x more likely to hire pros who submit videos.</p>
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-slate-900">Cover Message</label>
-                  <Textarea placeholder="Briefly highlight your experience and why you are the best fit for this project." className="min-h-[100px]" required />
+                  <Textarea placeholder="Briefly highlight your experience and why you are the best fit for this project." className="min-h-[100px]" required value={bidForm.message} onChange={(e) => setBidForm({...bidForm, message: e.target.value})} />
                 </div>
                 <Button type="submit" className="w-full text-lg h-12" disabled={wallet.credits < 1}>
                   Submit Bid & Video
@@ -179,15 +201,15 @@ export function ProfessionalDashboard() {
               
               <div className="space-y-3">
                 <h4 className="text-sm font-semibold text-slate-900">Purchase More</h4>
-                <Button variant="outline" className="w-full justify-between h-12" onClick={() => { alert("Mock Payment"); setWallet(p => ({...p, credits: p.credits + 10})) }}>
+                <Button variant="outline" className="w-full justify-between h-12" onClick={() => { alert("Mock Payment"); updateWallet({ credits: wallet.credits + 10 }) }}>
                   <span>10 Credits</span>
                   <span className="font-bold">₹999</span>
                 </Button>
-                <Button variant="outline" className="w-full justify-between h-12 border-brand-200 bg-brand-50" onClick={() => { alert("Mock Payment"); setWallet(p => ({...p, credits: p.credits + 25})) }}>
+                <Button variant="outline" className="w-full justify-between h-12 border-brand-200 bg-brand-50" onClick={() => { alert("Mock Payment"); updateWallet({ credits: wallet.credits + 25 }) }}>
                   <span>25 Credits <Badge variant="secondary" className="ml-2 text-[10px]">Popular</Badge></span>
                   <span className="font-bold">₹1,999</span>
                 </Button>
-                <Button variant="outline" className="w-full justify-between h-12" onClick={() => { alert("Mock Payment"); setWallet(p => ({...p, credits: p.credits + 50})) }}>
+                <Button variant="outline" className="w-full justify-between h-12" onClick={() => { alert("Mock Payment"); updateWallet({ credits: wallet.credits + 50 }) }}>
                   <span>50 Credits</span>
                   <span className="font-bold">₹3,499</span>
                 </Button>

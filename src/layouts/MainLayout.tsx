@@ -16,7 +16,7 @@ export function MainLayout() {
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center space-x-2">
             <Building2 className="h-6 w-6 text-brand-900" />
-            <span className="font-serif text-xl font-bold text-brand-900">NirmanSetu</span>
+            <span className="font-serif text-xl font-bold text-brand-900">Nirman</span>
           </Link>
 
           {/* Desktop Nav */}
@@ -83,7 +83,7 @@ export function MainLayout() {
           <div className="space-y-4">
             <div className="flex items-center space-x-2">
               <Building2 className="h-6 w-6 text-white" />
-              <span className="font-serif text-xl font-bold text-white">NirmanSetu</span>
+              <span className="font-serif text-xl font-bold text-white">Nirman</span>
             </div>
             <p className="text-sm text-slate-400">
               The high-trust marketplace for construction and renovation projects.
@@ -115,7 +115,7 @@ export function MainLayout() {
           </div>
         </div>
         <div className="container mx-auto px-4 mt-12 pt-8 border-t border-slate-800 text-sm text-slate-500 text-center">
-          © {new Date().getFullYear()} NirmanSetu. All rights reserved.
+          © {new Date().getFullYear()} Nirman. All rights reserved.
         </div>
       </footer>
     </div>

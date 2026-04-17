@@ -5,18 +5,37 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { MOCK_PROJECTS, Project, Bid } from '@/data/mockData';
+import { Project, Bid, ProjectType } from '@/data/mockData';
+import { useProjectsDB } from '@/lib/store';
 
 export function ClientDashboard() {
   const [activeTab, setActiveTab] = useState<'projects' | 'post'>('projects');
-  const [projects, setProjects] = useState<Project[]>(MOCK_PROJECTS);
+  const { projects, addProject } = useProjectsDB();
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [selectedBid, setSelectedBid] = useState<Bid | null>(null);
 
+  const currentProject = projects.find(p => p.id === selectedProject?.id) || null;
+
+  // Form State
+  const [postForm, setPostForm] = useState({
+    type: 'Plot Construction' as ProjectType,
+    title: '',
+    budgetRange: '₹10 L - ₹25 L',
+    location: '',
+    description: ''
+  });
+
   const handlePostProject = (e: React.FormEvent) => {
     e.preventDefault();
-    // In a real app, this would be an API call
-    alert("Project posted successfully! (Mock)");
+    const newProj = addProject(postForm);
+    alert("Project posted successfully!");
+    setPostForm({
+      type: 'Plot Construction',
+      title: '',
+      budgetRange: '₹10 L - ₹25 L',
+      location: '',
+      description: ''
+    });
     setActiveTab('projects');
   };
 
@@ -58,19 +77,32 @@ export function ClientDashboard() {
             <form onSubmit={handlePostProject} className="space-y-6">
               <div className="space-y-2">
                 <label className="text-sm font-medium text-slate-900">Project Type</label>
-                <select className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900">
+                <select 
+                  className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900"
+                  value={postForm.type}
+                  onChange={(e) => setPostForm({...postForm, type: e.target.value as ProjectType})}
+                >
                   <option>Plot Construction</option>
                   <option>Renovation</option>
                 </select>
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium text-slate-900">Project Title</label>
-                <Input placeholder="e.g., 3BHK Villa Construction in Whitefield" required />
+                <Input 
+                  placeholder="e.g., 3BHK Villa Construction in Whitefield" 
+                  required 
+                  value={postForm.title}
+                  onChange={(e) => setPostForm({...postForm, title: e.target.value})}
+                />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-slate-900">Budget Range</label>
-                  <select className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900">
+                  <select 
+                    className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900"
+                    value={postForm.budgetRange}
+                    onChange={(e) => setPostForm({...postForm, budgetRange: e.target.value})}
+                  >
                     <option>₹10 L - ₹25 L</option>
                     <option>₹25 L - ₹50 L</option>
                     <option>₹50 L - ₹1 Cr</option>
@@ -80,12 +112,23 @@ export function ClientDashboard() {
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-slate-900">Location</label>
-                  <Input placeholder="City, Area" required />
+                  <Input 
+                    placeholder="City, Area" 
+                    required 
+                    value={postForm.location}
+                    onChange={(e) => setPostForm({...postForm, location: e.target.value})}
+                  />
                 </div>
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium text-slate-900">Detailed Description</label>
-                <Textarea placeholder="Describe your requirements, plot size, preferred materials, etc." className="min-h-[120px]" required />
+                <Textarea 
+                  placeholder="Describe your requirements, plot size, preferred materials, etc." 
+                  className="min-h-[120px]" 
+                  required 
+                  value={postForm.description}
+                  onChange={(e) => setPostForm({...postForm, description: e.target.value})}
+                />
               </div>
               <Button type="submit" className="w-full">Post Project for Bidding</Button>
             </form>
@@ -93,9 +136,9 @@ export function ClientDashboard() {
         </Card>
       )}
 
-      {activeTab === 'projects' && !selectedProject && (
+      {activeTab === 'projects' && !currentProject && (
         <div className="grid gap-6">
-          {projects.map(project => (
+          {projects.filter(p => p.clientId === 'c1').map(project => (
             <Card key={project.id} className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => setSelectedProject(project)}>
               <CardContent className="p-6">
                 <div className="flex flex-col md:flex-row justify-between md:items-center gap-4">
@@ -125,7 +168,7 @@ export function ClientDashboard() {
         </div>
       )}
 
-      {selectedProject && !selectedBid && (
+      {currentProject && !selectedBid && (
         <div className="space-y-6">
           <Button variant="ghost" onClick={() => setSelectedProject(null)} className="mb-4 -ml-4">
             ← Back to Projects
@@ -134,22 +177,22 @@ export function ClientDashboard() {
           <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
             <div className="flex justify-between items-start mb-4">
               <div>
-                <h2 className="text-2xl font-bold text-brand-900 mb-2">{selectedProject.title}</h2>
-                <p className="text-slate-600">{selectedProject.description}</p>
+                <h2 className="text-2xl font-bold text-brand-900 mb-2">{currentProject.title}</h2>
+                <p className="text-slate-600">{currentProject.description}</p>
               </div>
-              <Badge variant="trust">{selectedProject.status}</Badge>
+              <Badge variant="trust">{currentProject.status}</Badge>
             </div>
           </div>
 
-          <h3 className="text-xl font-semibold text-brand-900 mt-8 mb-4">Received Quotations ({selectedProject.bids.length})</h3>
+          <h3 className="text-xl font-semibold text-brand-900 mt-8 mb-4">Received Quotations ({currentProject.bids.length})</h3>
           
-          {selectedProject.bids.length === 0 ? (
+          {currentProject.bids.length === 0 ? (
             <div className="text-center py-12 bg-slate-50 rounded-xl border border-slate-200 border-dashed">
               <p className="text-slate-500">No bids received yet. We are notifying verified professionals.</p>
             </div>
           ) : (
             <div className="grid gap-6 md:grid-cols-2">
-              {selectedProject.bids.map(bid => (
+              {currentProject.bids.map(bid => (
                 <Card key={bid.id} className="overflow-hidden flex flex-col">
                   <div className="bg-slate-900 aspect-video relative flex items-center justify-center group cursor-pointer" onClick={() => setSelectedBid(bid)}>
                     {/* Mock Video Thumbnail */}
@@ -198,7 +241,7 @@ export function ClientDashboard() {
                 <div className="text-center text-white space-y-4">
                   <PlayCircle className="w-20 h-20 mx-auto opacity-50" />
                   <p className="text-lg font-medium">Playing Video Quotation from {selectedBid.professional?.name}</p>
-                  <p className="text-sm text-slate-400">"Hello, I've reviewed your requirements for the {selectedProject?.type}..."</p>
+                  <p className="text-sm text-slate-400">"Hello, I've reviewed your requirements for the {currentProject?.type}..."</p>
                 </div>
              </div>
              {/* Player Controls Mock */}
